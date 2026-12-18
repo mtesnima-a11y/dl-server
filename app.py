@@ -75,3 +75,17 @@ def file():
     if "Content-Length" in r.headers:
         headers["Content-Length"] = r.headers["Content-Length"]
     return Response(stream_with_context(r.iter_content(65536)), mimetype=mime, headers=headers)
+
+import traceback
+from werkzeug.exceptions import HTTPException
+
+@app.errorhandler(Exception)
+def _all(e):
+    if isinstance(e, HTTPException):
+        return e
+    traceback.print_exc()
+    return jsonify(error="خطأ داخلي: " + type(e).__name__ + ": " + str(e)[:250]), 500
+
+@app.before_request
+def _log():
+    print("REQ", request.path, request.args.get("q", ""), flush=True)
